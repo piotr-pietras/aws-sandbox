@@ -1,0 +1,30 @@
+name: Deploy backend
+on:
+  push:
+    branches: ["**"] # TODO: Change to main
+    paths:
+      - backend_main/**
+      - .github/workflows/cd-deploy-main.yml
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend_main/package-lock.json
+      - name: Build backend
+        working-directory: backend_main
+        run: |
+          npm ci
+          npm run build
+          npm prune --omit=dev
+          tar -czf "$RUNNER_TEMP/backend.tgz" dist node_modules package.json
