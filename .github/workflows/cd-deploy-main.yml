@@ -11,20 +11,35 @@ permissions:
   id-token: write
   contents: read
 
+env:
+  AWS_REGION: eu-north-1
+  AWS_ROLE_ARN: arn:aws:iam::877189565569:role/github-actions
+  ECR_REPOSITORY: backend
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read 
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend_main/package-lock.json
-      - name: Build backend
-        working-directory: backend_main
-        run: |
-          npm ci
-          npm run build
-          npm prune --omit=dev
-          tar -czf "$RUNNER_TEMP/backend.tgz" dist node_modules package.json
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend_main
+          file: backend_main/dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
