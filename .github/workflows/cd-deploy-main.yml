@@ -14,7 +14,7 @@ permissions:
 env:
   AWS_REGION: eu-north-1
   AWS_ROLE_ARN: arn:aws:iam::877189565569:role/github-actions
-  ECR_REPOSITORY: backend
+  ECR_REPOSITORY: backend_main
 
 jobs:
   deploy:
